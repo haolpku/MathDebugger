@@ -8,6 +8,14 @@
   - [Environment](#Environment)
   - [Model Inference](#Model_Inference)
   - [Evaluation](#Evaluation)
+  - [Enhanced Evaluation](#Enhanced_Evaluation)
+  - [Contamination Analysis](#Contamination_Analysis)
+  - [Multi-Run Stochasticity Analysis](#Multi-Run_Stochasticity_Analysis)
+  - [Prompt Ablation](#Prompt_Ablation)
+  - [Error-Type IAA](#Error-Type_IAA)
+  - [Error Type × Difficulty Analysis](#Error_Type_×_Difficulty_Analysis)
+  - [Correction Gain Significance Test](#Correction_Gain_Significance_Test)
+  - [Systematic Error-Type Breakdown by Model](#Systematic_Error-Type_Breakdown_by_Model)
 
 ## News
 
@@ -42,52 +50,51 @@ The MathDebugger benchmark consists of 2,000 correct questions and 2,000 erroneo
 
 ## Data Format and Examples
 
-MathDebugger is divided into 4 categories:Answer Error Detection, Answer Error Type Detection, Question Error Detection, and Question Error Type Detection.
+MathDebugger is divided into 4 categories: Answer Error Detection, Answer Error Type Detection, Question Error Detection, and Question Error Type Detection.
 
 The four types data of benchmark are placed under the `check_correct_answer/data`, `check_type_answer/data`, `check_correct_question/data` and `check_type_question/data` directory.
 
 ### Data Format
 #### check_correct_answer and check_type_answer
-```python
-  {
-        "question": [string] The question text,
-        "answer": [string] The correct answer for the problem,
-        "extent": [string] How obvious the error is, "obvious error" or "not obvious error" or "no error",
-        "type": [string] "logic error" or "expression error" or "computing error" or null
-    },
+```json
+{
+    "question": "[string] The question text",
+    "answer": "[string] The answer for the problem",
+    "extent": "[string] 'obvious error' | 'not obvious error' | 'no error'",
+    "type": "[string|null] 'logic error' | 'expression error' | 'computing error' | null"
+}
 ```
 #### check_correct_question and check_type_question
-```python
-    {
-        "output": [string] The question text,
-        "type": [string] Error type of problem, "contradictions" or "expression_error" or "lack_of_conditions" or "unrealistic" or "correct"
-    },
+```json
+{
+    "output": "[string] The question text",
+    "type": "[string] 'contradictions' | 'expression_error' | 'lack_of_conditions' | 'unrealistic' | 'correct'"
+}
 ```
 
 ### Example
 #### check_correct_answer and check_type_answer
-```python
-  {
-        "question": "Consider a scenario where a rectangular box has dimensions of 3 by 4 by 5 units. Now, imagine that there is a special event where the box expands by 1 unit in all directions, but this expansion happens only 8 times a year. For the rest of the year, the box remains in its original size. Calculate the total volume of the set of points that are inside or within one unit of the box for the entire year, expressed as $\\displaystyle {{m+n\\pi}\\over p}$, where $m$, $n$, and $p$ are positive integers, and $n$ and $p$ are relatively prime. Find $m+n+p$.",
-        "answer": "I'd be happy to help you with that!\n\nLet's break down the problem step by step:\n\n**Step 1: Find the volume of the original box**\n\nThe dimensions of the box are 3 by 4 by 5 units, so its volume is:\n\nVolume = length × width × height = 3 × 4 × 5 = 60 cubic units\n\n**Step 2: Find the volume of the expanded box**\n\nThe box expands by 1 unit in all directions, so its new dimensions are 4 by 5 by 6 units. Its volume is:\n\nVolume = length × width × height = 4 × 5 × 6 = 120 cubic units\n\n**Step 3: Find the volume of the expanded box for the 8 times it expands**\n\nSince the box expands 8 times a year, we need to find the total volume of the expanded box for those 8 times. The volume of the expanded box is 120 cubic units, and it expands 8 times, so the total volume is:\n\n120 cubic units × 8 = 960 cubic units\n\n**Step 4: Find the volume of the original box for the remaining 44 weeks**\n\nSince the box remains in its original size for the remaining 44 weeks, we need to find the volume of the original box for those 44 weeks. The volume of the original box is 60 cubic units, and it remains in that size for 44 weeks, so the total volume is:\n\n60 cubic units × 44 = 2640 cubic units\n\n**Step 5: Find the total volume of the set of points**\n\nThe total volume of the set of points that are inside or within one unit of the box for the entire year is the sum of the volumes of the expanded box for the 8 times it expands and the volume of the original box for the remaining 44 weeks:\n\nTotal volume = 960 cubic units + 2640 cubic units = 3600 cubic units\n\n**Step 6: Write the answer in the required form**\n\nThe answer can be written in the form $\\displaystyle {{m+n\\pi}\\over p}$ as follows:\n\n3600 = $\\displaystyle {{3600}\\over 1}$ = $\\displaystyle {{3600+0\\pi}\\over 1}$\n\nSo, $m=3600$, $n=0$, and $p=1$. Therefore, $m+n+p = 3601$.\n\nThe answer is 3601.",
-        "extent": "obvious error",
-        "type": "mathematical method"
-    },
+```json
+{
+    "question": "Consider a scenario where a rectangular box has dimensions of 3 by 4 by 5 units...",
+    "answer": "Let's break down the problem step by step...",
+    "extent": "obvious error",
+    "type": "mathematical method"
+}
 ```
 #### check_correct_question and check_type_question
-```python
-    {
-        "output": "A circle has a radius of 3 inches. The product of this radius and the circumference of the circle is equal to the circle's area. What is the length of the circumference of the circle, in inches?",
-        "type": "contradictions"
-    },
+```json
+{
+    "output": "A circle has a radius of 3 inches. The product of this radius and the circumference of the circle is equal to the circle's area. What is the length of the circumference of the circle, in inches?",
+    "type": "contradictions"
+}
 ```
 
 ## Usage
 
 ### Environment
 
-requirement
-```python
+```bash
 pip install -r requirements.txt
 ```
 
@@ -97,77 +104,248 @@ We support three types of model inference: API, local model inference, and PRMs 
 
 #### API
 
-```python
-cd check_correct_answer # check_type_answer, check_correct_question or check_type_question
+```bash
+cd check_correct_answer  # or check_type_answer, check_correct_question, check_type_question
 
 python cot_GPT.py --model gpt-4o --dataset math
 python cot_GPT.py --model gpt-4o --dataset gsm8k
 ```
 
-The model generates text and we extracts the final answer.
-
-```python
-    {
-        "generated_text": [string] The result of model inference,
-        "result": [string] "correct" or "incorrect"
-    },
+Output format:
+```json
+{
+    "id": 1,
+    "generated_text": "[string] The result of model inference",
+    "result": "[string] 'correct' or 'incorrect'"
+}
 ```
 
-The result is saved in `output/cot_{args.dataset}_GPT_{args.model}.json`
+The result is saved in `output/cot_{dataset}_GPT_{model}.json`.
 
 #### Local Model
 
-```python
-cd check_correct_answer # check_type_answer, check_correct_question or check_type_question
+```bash
+cd check_correct_answer  # or check_type_answer, check_correct_question, check_type_question
 
 CUDA_VISIBLE_DEVICES=0,1 python cot.py --model Llama-3.1-8B-Instruct --dataset gsm8k
-CUDA_VISIBLE_DEVICES=3,4 python cot.py --model Llama-3.1-8B-Instruct --dataset math
+CUDA_VISIBLE_DEVICES=0,1 python cot.py --model Llama-3.1-8B-Instruct --dataset math
 ```
 
-The model generates text and we extracts the final answer.
-
-```python
-    {
-        "generated_text": [string] The result of model inference,
-        "result": [string] "correct" or "incorrect"
-    },
-```
-
-The result is saved in `output/cot_{args.dataset}_GPT_{args.model}.json`
+The result is saved in `output/cot_{model}_{dataset}.json`.
 
 #### PRM
 
-```python
-cd check_correct_answer # check_type_answer, check_correct_question or check_type_question
+```bash
+cd check_correct_answer
 
-CUDA_VISIBLE_DEVICES=1 python cot_shepherd_prm.py --model math-shepherd-mistral-7b-prm --dataset math
+# Math-Shepherd PRM
+CUDA_VISIBLE_DEVICES=0 python cot_shepherd_prm.py --model math-shepherd-mistral-7b-prm --dataset math
 CUDA_VISIBLE_DEVICES=0 python cot_shepherd_prm.py --model math-shepherd-mistral-7b-prm --dataset gsm8k
 
-CUDA_VISIBLE_DEVICES=3 python cot_skywork_prm.py --model Skywork-PRM-7B --dataset math
-CUDA_VISIBLE_DEVICES=1 python cot_skywork_prm.py --model Skywork-PRM-7B --dataset gsm8k
-
-CUDA_VISIBLE_DEVICES=2 python cot_qwen_prm.py --model Qwen2.5-Math-PRM-7B --dataset math
-CUDA_VISIBLE_DEVICES=3 python cot_qwen_prm.py --model Qwen2.5-Math-PRM-7B --dataset gsm8k
-```
-The model generates scores.
-
-```python
-    {
-       "answer": [string] The answer for the problem,,
-        "score": [float] The score of answer
-    },
+# Qwen PRM
+CUDA_VISIBLE_DEVICES=0 python cot_qwen_prm.py --model Qwen2.5-Math-PRM-7B --dataset math
+CUDA_VISIBLE_DEVICES=0 python cot_qwen_prm.py --model Qwen2.5-Math-PRM-7B --dataset gsm8k
 ```
 
-The preliminary result is saved in `output/cot_prm_{args.model}_{args.dataset}.json`
+PRM output format (scores):
+```json
+{
+    "id": 1,
+    "answer": "[string] The answer for the problem",
+    "score": "[float] The score of the answer"
+}
+```
 
-Then we need to run `score2result.py` to get the final result.
+The preliminary result is saved in `output/cot_prm_{model}_{dataset}.json`.
+
+Then convert scores to binary results:
+
+```bash
+python score2result.py --input output/cot_prm_Skywork-PRM-7B_math.json \
+                       --output output/cot_prm_Skywork-PRM-7B_math_result.json \
+                       --threshold 0.5
+```
 
 ### Evaluation
 
-Modify the `predictions_file_path` for the model output path you want to evaluate, like `output/cot_{args.dataset}_GPT_{args.model}.json`, then run `evaluation.py`
+Each task directory has an `evaluation.py` script that supports command-line arguments:
 
-```python
-    cd check_correct_answer # check_type_answer, check_correct_question or check_type_question
+```bash
+# Answer error detection
+python check_correct_answer/evaluation.py \
+    --labels check_correct_answer/data/math.json \
+    --predictions check_correct_answer/output/cot_math_GPT_gpt-4o.json
 
-    python evaluation.py
+# Question error detection
+python check_correct_question/evaluation.py \
+    --labels check_correct_question/data/math.json \
+    --predictions check_correct_question/output/cot_math_GPT_gpt-4o.json
+
+# Answer error type detection
+python check_type_answer/evaluation.py \
+    --labels check_type_answer/data/gsm8k.json \
+    --predictions check_type_answer/output/cot_gsm8k_GPT_gpt-4o.json
+
+# Question error type detection
+python check_type_question/evaluation.py \
+    --labels check_type_question/data/math.json \
+    --predictions check_type_question/output/cot_math_GPT_gpt-4o.json
+```
+
+### Enhanced Evaluation
+
+`evaluation_enhanced.py` is a unified evaluation script that provides additional analyses beyond basic metrics:
+
+- **Majority-class and random baselines** for context
+- **Bootstrap 95% confidence intervals** for statistical significance
+- **Per-class sample counts** alongside all metrics
+- **Confusion matrix** and full classification report
+- **Deterministic** handling of unparseable predictions
+
+```bash
+# Answer error detection with enhanced metrics
+python evaluation_enhanced.py \
+    --task correct_answer \
+    --dataset math \
+    --predictions check_correct_answer/output/cot_math_GPT_gpt-4o.json
+
+# Question error type detection with enhanced metrics
+python evaluation_enhanced.py \
+    --task type_question \
+    --dataset gsm8k \
+    --predictions check_type_question/output/cot_Qwen2.5-72B-Instruct_gsm8k.json
+
+# Customize bootstrap iterations
+python evaluation_enhanced.py \
+    --task type_answer \
+    --dataset math \
+    --predictions check_type_answer/output/cot_math_GPT_deepseek-reasoner.json \
+    --n_bootstrap 5000
+```
+
+Supported `--task` values: `correct_question`, `correct_answer`, `type_question`, `type_answer`.
+
+Example output:
+```
+=== Per-Class Sample Counts ===
+  Incorrect: 610
+  Correct: 1390
+  Total: 2000
+
+=== CORRECT_ANSWER | Dataset: math ===
+  Accuracy:  0.7725  (95% CI: [0.7530, 0.7915])
+  F1-Score:  0.8297  (95% CI: [0.8121, 0.8463])
+  Precision: 0.8142
+  Recall:    0.8458
+
+--- Confusion Matrix ---
+[[285 325]
+ [130 1260]]
+
+=== Baselines ===
+  majority_class_baseline: accuracy: 0.6950, f1: 0.8200
+  random_baseline: accuracy: 0.5125, f1: 0.5432
+```
+
+### Contamination Analysis
+
+`contamination_analysis.py` measures n-gram overlap between MathDebugger and the original seed datasets (GSM8K / MATH) to verify data originality.
+
+```bash
+# Compare benchmark questions against original seed data
+python contamination_analysis.py \
+    --benchmark_dir check_correct_question/data \
+    --seed_gsm8k /path/to/original/gsm8k.jsonl \
+    --seed_math /path/to/original/math.jsonl \
+    --ngram_sizes 5 8 13
+
+# Self-overlap analysis (no seed data needed)
+python contamination_analysis.py \
+    --benchmark_dir check_correct_question/data
+```
+
+The script reports Jaccard similarity, containment scores, and threshold-based contamination counts for each n-gram size.
+
+### Multi-Run Stochasticity Analysis
+
+`run_multi_seed.py` runs inference N times on the same data and reports mean ± std to quantify result variance.
+
+```bash
+python run_multi_seed.py \
+    --task correct_answer \
+    --model gpt-4o \
+    --dataset math \
+    --n_runs 3 \
+    --api_key $OPENAI_API_KEY \
+    --base_url $OPENAI_BASE_URL
+```
+
+### Prompt Ablation
+
+`prompt_ablation.py` tests 3 prompt variants (zero-shot, 3-shot, rephrased) on a representative model to assess prompt sensitivity.
+
+```bash
+python prompt_ablation.py \
+    --task correct_answer \
+    --model gpt-4o \
+    --dataset math \
+    --api_key $OPENAI_API_KEY \
+    --base_url $OPENAI_BASE_URL
+```
+
+### Error-Type IAA (Inter-Annotator Agreement)
+
+`compute_iaa_error_type.py` computes Fleiss' kappa for fine-grained error-type annotations.
+
+```bash
+# With dual annotation files:
+python compute_iaa_error_type.py \
+    --task type_question \
+    --annotations_a annotator_a.json \
+    --annotations_b annotator_b.json
+
+# Estimate from consensus labels:
+python compute_iaa_error_type.py \
+    --task type_question \
+    --consensus check_type_question/data/gsm8k.json \
+    --estimate_from_consensus \
+    --agreement_rate 0.85
+```
+
+### Error Type × Difficulty Analysis
+
+`analysis_error_type_difficulty.py` cross-tabulates detection performance by error type and difficulty level.
+
+```bash
+python analysis_error_type_difficulty.py \
+    --task type_question \
+    --predictions_gsm8k check_type_question/output/cot_gsm8k_GPT_gpt-4o.json \
+    --predictions_math check_type_question/output/cot_math_GPT_gpt-4o.json \
+    --model_name GPT-4o
+```
+
+### Correction Gain Significance Test
+
+`correction_significance.py` runs bootstrap paired tests for the correction experiments (Table 5).
+
+```bash
+# Simulate from paper's Table 5 numbers:
+python correction_significance.py --simulate
+
+# With actual correction result files:
+python correction_significance.py \
+    --baseline_results correction_baseline.json \
+    --errortype_results correction_with_type.json
+```
+
+### Systematic Error-Type Breakdown by Model
+
+`analysis_model_error_breakdown.py` computes per-model confusion matrices, top misclassification patterns, and a summary ranking table.
+
+```bash
+python analysis_model_error_breakdown.py \
+    --task type_question \
+    --dataset math \
+    --predictions_dir check_type_question/output \
+    --labels check_type_question/data/math.json
 ```
