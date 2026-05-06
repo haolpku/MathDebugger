@@ -1,0 +1,18 @@
+# Logs from rebuttal reruns (tqdm progress only, no signal)
+*.log
+
+# Raw predictions & aggregated CSVs from Plan B/C reruns.
+# Keep the scripts (run_planc.py, aggregate_planc.py, etc.) and the generated
+# LaTeX fragments, but don't commit thousands of JSON blobs.
+results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
