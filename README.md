@@ -1,317 +1,230 @@
-## Outlines
-- [News](#News)
-- [MathDebugger](#MathDebugger)
-- [Data Format and Examples](#Data_Format_and_Examples)
-  - [Data Format](#Data_Format)
-  - [Example](#Example)
-- [Usage](#Usage)
-  - [Environment](#Environment)
-  - [Model Inference](#Model_Inference)
-  - [Evaluation](#Evaluation)
-  - [Contamination Analysis](#Contamination_Analysis)
-  - [Multi-Run Stochasticity Analysis](#Multi-Run_Stochasticity_Analysis)
-  - [Prompt Ablation](#Prompt_Ablation)
-  - [Error-Type IAA](#Error-Type_IAA)
-  - [Error Type × Difficulty Analysis](#Error_Type_×_Difficulty_Analysis)
-  - [Correction Gain Significance Test](#Correction_Gain_Significance_Test)
-  - [Systematic Error-Type Breakdown by Model](#Systematic_Error-Type_Breakdown_by_Model)
+# MathDebugger
 
-## News
-
-## MathDebugger
+### Can a model verify the math data it learns from?
 
 <p align="center">
-    <img src="fig/cover/cover_page.jpg"> <br>
-  Overview of <b>MathDebugger</b>.
+  <a href="https://haolpku.github.io/MathDebugger/"><b>Project Website</b></a> ·
+  <a href="https://arxiv.org/abs/2502.19058"><b>Paper</b></a> ·
+  <a href="#quick-start"><b>Quick Start</b></a> ·
+  <a href="#evaluation"><b>Evaluation</b></a>
 </p>
 
+<p align="center">
+  <img src="fig/cover/cover_page.jpg" width="920" alt="Overview of MathDebugger">
+</p>
 
-MathDebugger benchmark is designed to evaluate the effectiveness of mathematical data cleaning models. It was proposed to address the issue of quality contamination caused by incorrect mathematical synthetic data.
+**MathDebugger** is a type-aware benchmark for detecting and classifying errors in synthetic mathematical questions and answers. It is designed for evaluating LLMs, reward models, and data-cleaning systems before noisy synthetic data enters a training pipeline.
 
-<div align="center">
+> **The key message:** being good at solving math does not guarantee being good at verifying it. MathDebugger turns this gap into a measurable benchmark.
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="fig/answer_dataset/answer_dataset.jpg" width="300"><br>
-      <b>Distribution of answer_dataset</b>
-    </td>
-    <td align="center">
-      <img src="fig/question_dataset/question_dataset.jpg" width="300"><br>
-      <b>Distribution of question_dataset</b>
-    </td>
-  </tr>
-</table>
+## Why MathDebugger?
 
-</div>
+Synthetic math data is scalable, but a plausible-looking question or solution can still contain missing conditions, contradictions, faulty reasoning, or subtle computation errors. MathDebugger helps answer three practical questions:
 
-The MathDebugger benchmark consists of 2,000 correct questions and 2,000 erroneous questions with additional 2,000 correct and erroneous answers sourced from augmented data based on GSM8K and MATH. Moreover, we also annotate error types for each question or answer, since it can assess whether models can correctly identify the error categories for future improvements.
+- **Is this question or answer correct?**
+- **If it is wrong, what kind of error is it?**
+- **Can an explicit error type help a model repair it?**
 
-## Data Format and Examples
+Our experiments show that strong reasoning models remain far from saturation on fine-grained verification, while error-type supervision consistently improves correction accuracy.
 
-MathDebugger is divided into 4 categories: Answer Error Detection, Answer Error Type Detection, Question Error Detection, and Question Error Type Detection.
+## At a Glance
 
-The four types data of benchmark are placed under the `check_correct_answer/data`, `check_type_answer/data`, `check_correct_question/data` and `check_type_question/data` directory.
+| | MathDebugger |
+|---|---:|
+| Questions | **4,000** (2,000 correct + 2,000 erroneous) |
+| Annotated answers | **2,000** (610 erroneous) |
+| Question error types | **4** |
+| Answer error types | **3** |
+| Evaluation tasks | **4** |
+| Evaluated systems | **14 LLMs + 3 PRMs** |
+| Difficulty levels | **SIMPLE** (GSM8K-based) + **CHALLENGING** (MATH-based) |
 
-### Data Format
-#### check_correct_answer and check_type_answer
-```json
-{
-    "question": "[string] The question text",
-    "answer": "[string] The answer for the problem",
-    "extent": "[string] 'obvious error' | 'not obvious error' | 'no error'",
-    "type": "[string|null] 'logic error' | 'expression error' | 'computing error' | null"
-}
-```
-#### check_correct_question and check_type_question
-```json
-{
-    "output": "[string] The question text",
-    "type": "[string] 'contradictions' | 'expression_error' | 'lack_of_conditions' | 'unrealistic' | 'correct'"
-}
-```
+The benchmark covers four tasks:
 
-### Example
-#### check_correct_answer and check_type_answer
-```json
-{
-    "question": "Consider a scenario where a rectangular box has dimensions of 3 by 4 by 5 units...",
-    "answer": "Let's break down the problem step by step...",
-    "extent": "obvious error",
-    "type": "logic error"
-}
-```
-#### check_correct_question and check_type_question
-```json
-{
-    "output": "A circle has a radius of 3 inches. The product of this radius and the circumference of the circle is equal to the circle's area. What is the length of the circumference of the circle, in inches?",
-    "type": "contradictions"
-}
-```
+| Task | Input | Output |
+|---|---|---|
+| Question error detection | Question | correct / incorrect |
+| Question error-type classification | Incorrect question | expression, missing conditions, contradiction, or unrealistic |
+| Answer error detection | Question + answer | correct / incorrect |
+| Answer error-type classification | Question + incorrect answer | logic, computing, or expression |
 
-## Usage
-
-### Environment
+## Quick Start
 
 ```bash
+git clone https://github.com/haolpku/MathDebugger.git
+cd MathDebugger
 pip install -r requirements.txt
 ```
 
-The evaluator itself uses only the Python standard library, so no package installation is required for evaluation-only use.
+The benchmark data are already included:
 
-### Model Inference
-
-We support three types of model inference: API, local model inference, and PRMs inference.
-
-#### API
-
-```bash
-cd check_correct_answer  # or check_type_answer, check_correct_question, check_type_question
-
-python cot_GPT.py --model gpt-4o --dataset math
-python cot_GPT.py --model gpt-4o --dataset gsm8k
+```text
+check_correct_question/data/   # question correctness
+check_type_question/data/      # question error types
+check_correct_answer/data/     # answer correctness
+check_type_answer/data/        # answer error types
 ```
 
-Output format:
-```json
-{
-    "id": 1,
-    "generated_text": "[string] The result of model inference",
-    "result": "[string] 'correct' or 'incorrect'"
-}
-```
-
-The result is saved in `output/cot_{dataset}_GPT_{model}.json`.
-
-#### Local Model
-
-```bash
-cd check_correct_answer  # or check_type_answer, check_correct_question, check_type_question
-
-CUDA_VISIBLE_DEVICES=0,1 python cot.py --model Llama-3.1-8B-Instruct --dataset gsm8k
-CUDA_VISIBLE_DEVICES=0,1 python cot.py --model Llama-3.1-8B-Instruct --dataset math
-```
-
-The result is saved in `output/cot_{model}_{dataset}.json`.
-
-#### PRM
-
-```bash
-cd check_correct_answer
-
-# Math-Shepherd PRM
-CUDA_VISIBLE_DEVICES=0 python cot_shepherd_prm.py --model math-shepherd-mistral-7b-prm --dataset math
-CUDA_VISIBLE_DEVICES=0 python cot_shepherd_prm.py --model math-shepherd-mistral-7b-prm --dataset gsm8k
-
-# Qwen PRM
-CUDA_VISIBLE_DEVICES=0 python cot_qwen_prm.py --model Qwen2.5-Math-PRM-7B --dataset math
-CUDA_VISIBLE_DEVICES=0 python cot_qwen_prm.py --model Qwen2.5-Math-PRM-7B --dataset gsm8k
-```
-
-PRM output format (scores):
-```json
-{
-    "id": 1,
-    "answer": "[string] The answer for the problem",
-    "score": "[float] The score of the answer"
-}
-```
-
-The preliminary result is saved in `output/cot_prm_{model}_{dataset}.json`.
-
-Then convert scores to binary results:
-
-```bash
-python score2result.py --input output/cot_prm_Skywork-PRM-7B_math.json \
-                       --output output/cot_prm_Skywork-PRM-7B_math_result.json \
-                       --threshold 0.5
-```
-
-### Evaluation
-
-`evaluate.py` is the single official evaluator for all four tasks. It implements the protocol reported in the paper:
-
-- binary F1 treats `correct` / `no error` as the positive class;
-- unparseable predictions are assigned to an `Other` column and always count as incorrect;
-- type Macro-F1 is averaged over the benchmark error classes;
-- prediction IDs are validated and used to restore dataset order;
-- per-class counts, an `Other`-aware confusion matrix, deterministic baselines, and bootstrap 95% confidence intervals are reported.
-
-```bash
-# Question error detection
-python evaluate.py \
-    --task correct_question \
-    --dataset math \
-    --predictions check_correct_question/output/cot_math_GPT_gpt-4o.json
-
-# Answer error detection
-python evaluate.py \
-    --task correct_answer \
-    --dataset gsm8k \
-    --predictions check_correct_answer/output/cot_gsm8k_GPT_gpt-4o.json
-
-# Question error-type classification
-python evaluate.py \
-    --task type_question \
-    --dataset math \
-    --predictions check_type_question/output/cot_math_GPT_gpt-4o.json
-
-# Answer error-type classification; also save machine-readable metrics
-python evaluate.py \
-    --task type_answer \
-    --dataset gsm8k \
-    --predictions check_type_answer/output/cot_gsm8k_GPT_gpt-4o.json \
-    --n-bootstrap 5000 \
-    --output-json results/type_answer_gpt4o.json
-```
-
-Use `--labels PATH` instead of `--dataset` for a custom label file. The older task-specific `evaluation.py` commands and `evaluation_enhanced.py` remain as compatibility wrappers, but they call this same implementation.
-
-Run the protocol tests with:
+Run the protocol tests:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-### Contamination Analysis
+## Evaluation
 
-`contamination_analysis.py` measures n-gram overlap between MathDebugger and the original seed datasets (GSM8K / MATH) to verify data originality.
+`evaluate.py` is the official evaluator for all four tasks. It reports Accuracy, F1/Macro-F1, per-class results, confusion matrices, deterministic baselines, and bootstrap confidence intervals.
 
 ```bash
-# Compare benchmark questions against original seed data
-python contamination_analysis.py \
-    --benchmark_dir check_correct_question/data \
-    --seed_gsm8k /path/to/original/gsm8k.jsonl \
-    --seed_math /path/to/original/math.jsonl \
-    --ngram_sizes 5 8 13
+# Question error detection
+python evaluate.py \
+  --task correct_question \
+  --dataset math \
+  --predictions check_correct_question/output/cot_math_GPT_gpt-4o.json
 
-# Self-overlap analysis (no seed data needed)
-python contamination_analysis.py \
-    --benchmark_dir check_correct_question/data
+# Answer error-type classification
+python evaluate.py \
+  --task type_answer \
+  --dataset gsm8k \
+  --predictions check_type_answer/output/cot_gsm8k_GPT_gpt-4o.json \
+  --n-bootstrap 5000 \
+  --output-json results/type_answer_gpt4o.json
 ```
 
-The script reports Jaccard similarity, containment scores, and threshold-based contamination counts for each n-gram size.
+Evaluation follows the paper exactly:
 
-### Multi-Run Stochasticity Analysis
+- `correct` / `no error` is the positive class for binary F1;
+- unparseable outputs become `Other` and always count as incorrect;
+- type classification uses Macro-F1 over the benchmark error classes;
+- prediction IDs are validated before scoring.
 
-`run_multi_seed.py` runs inference N times on the same data and reports mean ± std to quantify result variance.
+## Model Inference
+
+### API models
 
 ```bash
+cd check_correct_answer  # or another task directory
+python cot_GPT.py --model gpt-4o --dataset gsm8k
+python cot_GPT.py --model gpt-4o --dataset math
+```
+
+### Local models
+
+```bash
+cd check_correct_answer  # or another task directory
+CUDA_VISIBLE_DEVICES=0,1 python cot.py \
+  --model Llama-3.1-8B-Instruct \
+  --dataset math
+```
+
+### Process reward models
+
+```bash
+cd check_correct_answer
+CUDA_VISIBLE_DEVICES=0 python cot_shepherd_prm.py \
+  --model math-shepherd-mistral-7b-prm \
+  --dataset math
+
+CUDA_VISIBLE_DEVICES=0 python cot_qwen_prm.py \
+  --model Qwen2.5-Math-PRM-7B \
+  --dataset math
+```
+
+<details>
+<summary><b>Dataset format and examples</b></summary>
+
+### Answer-side data
+
+```json
+{
+  "question": "The question text",
+  "answer": "The proposed solution",
+  "extent": "obvious error | not obvious error | no error",
+  "type": "logic error | expression error | computing error | null"
+}
+```
+
+### Question-side data
+
+```json
+{
+  "output": "The question text",
+  "type": "contradictions | expression_error | lack_of_conditions | unrealistic | correct"
+}
+```
+
+`gsm8k.json` contains the SIMPLE split and `math.json` contains the CHALLENGING split.
+
+</details>
+
+<details>
+<summary><b>Reproducibility and analysis tools</b></summary>
+
+| Script | Purpose |
+|---|---|
+| `contamination_analysis.py` | N-gram overlap with seed datasets |
+| `run_multi_seed.py` | Multi-run mean and standard deviation |
+| `prompt_ablation.py` | Zero-shot, 3-shot, and rephrased prompts |
+| `compute_iaa_error_type.py` | Fleiss' kappa for error-type labels |
+| `analysis_error_type_difficulty.py` | Error type × difficulty breakdown |
+| `correction_significance.py` | Paired bootstrap tests for correction gains |
+| `analysis_model_error_breakdown.py` | Per-model confusion and failure patterns |
+
+Examples:
+
+```bash
+# Contamination analysis
+python contamination_analysis.py \
+  --benchmark_dir check_correct_question/data
+
+# Multi-seed evaluation
 python run_multi_seed.py \
-    --task correct_answer \
-    --model gpt-4o \
-    --dataset math \
-    --n_runs 3 \
-    --api_key $OPENAI_API_KEY \
-    --base_url $OPENAI_BASE_URL
-```
+  --task correct_answer \
+  --model gpt-4o \
+  --dataset math \
+  --n_runs 3 \
+  --api_key $OPENAI_API_KEY \
+  --base_url $OPENAI_BASE_URL
 
-### Prompt Ablation
-
-`prompt_ablation.py` tests 3 prompt variants (zero-shot, 3-shot, rephrased) on a representative model to assess prompt sensitivity.
-
-```bash
+# Prompt ablation
 python prompt_ablation.py \
-    --task correct_answer \
-    --model gpt-4o \
-    --dataset math \
-    --api_key $OPENAI_API_KEY \
-    --base_url $OPENAI_BASE_URL
-```
+  --task correct_answer \
+  --model gpt-4o \
+  --dataset math \
+  --api_key $OPENAI_API_KEY \
+  --base_url $OPENAI_BASE_URL
 
-### Error-Type IAA (Inter-Annotator Agreement)
-
-`compute_iaa_error_type.py` computes Fleiss' kappa for fine-grained error-type annotations.
-
-```bash
-# With dual annotation files:
-python compute_iaa_error_type.py \
-    --task type_question \
-    --annotations_a annotator_a.json \
-    --annotations_b annotator_b.json
-
-# Estimate from consensus labels:
-python compute_iaa_error_type.py \
-    --task type_question \
-    --consensus check_type_question/data/gsm8k.json \
-    --estimate_from_consensus \
-    --agreement_rate 0.85
-```
-
-### Error Type × Difficulty Analysis
-
-`analysis_error_type_difficulty.py` cross-tabulates detection performance by error type and difficulty level.
-
-```bash
-python analysis_error_type_difficulty.py \
-    --task type_question \
-    --predictions_gsm8k check_type_question/output/cot_gsm8k_GPT_gpt-4o.json \
-    --predictions_math check_type_question/output/cot_math_GPT_gpt-4o.json \
-    --model_name GPT-4o
-```
-
-### Correction Gain Significance Test
-
-`correction_significance.py` runs bootstrap paired tests for the correction experiments (Table 5).
-
-```bash
-# Simulate from paper's Table 5 numbers:
+# Correction significance test
 python correction_significance.py --simulate
-
-# With actual correction result files:
-python correction_significance.py \
-    --baseline_results correction_baseline.json \
-    --errortype_results correction_with_type.json
 ```
 
-### Systematic Error-Type Breakdown by Model
+</details>
 
-`analysis_model_error_breakdown.py` computes per-model confusion matrices, top misclassification patterns, and a summary ranking table.
+## Project Website
 
-```bash
-python analysis_model_error_breakdown.py \
-    --task type_question \
-    --dataset math \
-    --predictions_dir check_type_question/output \
-    --labels check_type_question/data/math.json
+Explore the benchmark, tasks, dataset composition, and key findings at:
+
+**https://haolpku.github.io/MathDebugger/**
+
+## Citation
+
+If MathDebugger is useful for your research, please cite:
+
+```bibtex
+@article{liang2025mathdebugger,
+  title   = {MathDebugger: A Benchmark for Type-Aware Error Detection in Synthetic Math Data},
+  author  = {Liang, Hao and Qiang, Meiyi and Li, Yuying and He, Zefeng and Ma, Xiaochen and An, Ruichuan and Guo, Yongzhen and Zhu, Zhengzhou and Cui, Bin and Zhang, Wentao},
+  journal = {arXiv preprint arXiv:2502.19058},
+  year    = {2025}
+}
 ```
+
+## Contact
+
+Questions and collaborations are welcome. Please open an issue or contact **Wentao Zhang** at `wentao.zhang@pku.edu.cn`.
+
+---
+
+<p align="center">
+  <b>Clean math data starts with knowing exactly what went wrong.</b>
+</p>
