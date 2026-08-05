@@ -21,7 +21,7 @@ img { max-width: 100%; display: block; }
 button { font: inherit; }
 .shell { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
 
-.hero { position: relative; min-height: 830px; overflow: hidden; color: white; background: radial-gradient(circle at 78% 78%, rgba(26, 204, 210, .52), transparent 34%), radial-gradient(circle at 18% 12%, rgba(72, 99, 255, .58), transparent 38%), linear-gradient(135deg, #17183f 8%, #3938a4 52%, #5745a5 100%); }
+.hero { position: relative; min-height: 900px; overflow: hidden; color: white; background: radial-gradient(circle at 78% 78%, rgba(26, 204, 210, .52), transparent 34%), radial-gradient(circle at 18% 12%, rgba(72, 99, 255, .58), transparent 38%), linear-gradient(135deg, #17183f 8%, #3938a4 52%, #5745a5 100%); }
 .hero::after { content: ""; position: absolute; inset: auto 0 0; height: 170px; background: linear-gradient(180deg, transparent, rgba(8, 12, 40, .32)); pointer-events: none; }
 .hero-grid { position: absolute; inset: 0; opacity: .18; background-image: linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px); background-size: 52px 52px; mask-image: linear-gradient(to bottom, black, transparent 80%); }
 .orb { position: absolute; border-radius: 50%; filter: blur(2px); opacity: .42; }
@@ -33,15 +33,16 @@ button { font: inherit; }
 .nav-links { display: flex; gap: 30px; font-size: 14px; color: rgba(255,255,255,.76); }
 .nav-links a:hover { color: white; }
 .nav-github { padding: 9px 15px; border: 1px solid rgba(255,255,255,.28); border-radius: 10px; font-size: 14px; }
-.hero-content { position: relative; z-index: 2; padding-top: 78px; }
+.hero-content { position: relative; z-index: 2; padding-top: 68px; }
 .eyebrows { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
 .eyebrows span { padding: 8px 14px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; color: rgba(255,255,255,.88); background: rgba(255,255,255,.06); font-size: 13px; backdrop-filter: blur(8px); }
 .eyebrows span:first-child { color: #ffd18b; border-color: rgba(255,187,98,.62); }
 .hero-kicker { margin: 0 0 5px; color: #b9ddff; font-size: 15px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
-.hero h1 { margin: 0; font-size: clamp(72px, 10vw, 132px); line-height: .95; letter-spacing: -.075em; }
-.hero h1 span { color: var(--orange); }
-.hero-subtitle { max-width: 960px; margin: 28px 0 16px; font-size: clamp(27px, 4vw, 48px); line-height: 1.18; letter-spacing: -.035em; }
+.hero h1 { max-width: 1080px; margin: 0; font-size: clamp(64px, 7.7vw, 106px); line-height: 1; letter-spacing: -.065em; }
+.hero h1 span { margin-left: .04em; color: var(--orange); }
+.hero-subtitle { display: flex; flex-direction: column; max-width: 1100px; margin: 26px 0 16px; font-size: clamp(27px, 3.25vw, 44px); line-height: 1.18; letter-spacing: -.035em; }
 .hero-subtitle strong { color: #ffd08a; }
+.subtitle-tail { margin-top: 4px; color: rgba(255,255,255,.88); font-size: .86em; font-weight: 400; letter-spacing: -.025em; }
 .hero-copy { max-width: 760px; color: rgba(255,255,255,.74); font-size: 17px; }
 .authors { display: flex; flex-direction: column; gap: 3px; margin: 28px 0 30px; font-size: 14px; }
 .authors strong { color: rgba(255,255,255,.94); }
@@ -191,7 +192,7 @@ footer p { grid-column: 1 / -1; margin: -35px 0 0; }
 
 @media (max-width: 900px) {
   .nav-links { display: none; }
-  .hero { min-height: 900px; }
+  .hero { min-height: 920px; }
   .hero-content { padding-top: 58px; }
   .stats-wrap { grid-template-columns: 1fr 1fr; margin-top: -70px; }
   .overview-grid, .correction-grid, .paper-grid { grid-template-columns: 1fr; }
@@ -203,10 +204,10 @@ footer p { grid-column: 1 / -1; margin: -35px 0 0; }
 
 @media (max-width: 620px) {
   .shell { width: min(100% - 26px, 1160px); }
-  .hero { min-height: 950px; }
+  .hero { min-height: 970px; }
   .nav { height: 70px; }
   .nav-github { display: none; }
-  .hero h1 { font-size: 58px; }
+  .hero h1 { font-size: 50px; letter-spacing: -.055em; }
   .hero-subtitle { font-size: 27px; }
   .hero-copy { font-size: 15px; }
   .authors { font-size: 12px; }
