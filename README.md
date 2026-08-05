@@ -8,7 +8,6 @@
   - [Environment](#Environment)
   - [Model Inference](#Model_Inference)
   - [Evaluation](#Evaluation)
-  - [Enhanced Evaluation](#Enhanced_Evaluation)
   - [Contamination Analysis](#Contamination_Analysis)
   - [Multi-Run Stochasticity Analysis](#Multi-Run_Stochasticity_Analysis)
   - [Prompt Ablation](#Prompt_Ablation)
@@ -79,7 +78,7 @@ The four types data of benchmark are placed under the `check_correct_answer/data
     "question": "Consider a scenario where a rectangular box has dimensions of 3 by 4 by 5 units...",
     "answer": "Let's break down the problem step by step...",
     "extent": "obvious error",
-    "type": "mathematical method"
+    "type": "logic error"
 }
 ```
 #### check_correct_question and check_type_question
@@ -97,6 +96,8 @@ The four types data of benchmark are placed under the `check_correct_answer/data
 ```bash
 pip install -r requirements.txt
 ```
+
+The evaluator itself uses only the Python standard library, so no package installation is required for evaluation-only use.
 
 ### Model Inference
 
@@ -168,83 +169,48 @@ python score2result.py --input output/cot_prm_Skywork-PRM-7B_math.json \
 
 ### Evaluation
 
-Each task directory has an `evaluation.py` script that supports command-line arguments:
+`evaluate.py` is the single official evaluator for all four tasks. It implements the protocol reported in the paper:
+
+- binary F1 treats `correct` / `no error` as the positive class;
+- unparseable predictions are assigned to an `Other` column and always count as incorrect;
+- type Macro-F1 is averaged over the benchmark error classes;
+- prediction IDs are validated and used to restore dataset order;
+- per-class counts, an `Other`-aware confusion matrix, deterministic baselines, and bootstrap 95% confidence intervals are reported.
 
 ```bash
-# Answer error detection
-python check_correct_answer/evaluation.py \
-    --labels check_correct_answer/data/math.json \
-    --predictions check_correct_answer/output/cot_math_GPT_gpt-4o.json
-
 # Question error detection
-python check_correct_question/evaluation.py \
-    --labels check_correct_question/data/math.json \
+python evaluate.py \
+    --task correct_question \
+    --dataset math \
     --predictions check_correct_question/output/cot_math_GPT_gpt-4o.json
 
-# Answer error type detection
-python check_type_answer/evaluation.py \
-    --labels check_type_answer/data/gsm8k.json \
-    --predictions check_type_answer/output/cot_gsm8k_GPT_gpt-4o.json
+# Answer error detection
+python evaluate.py \
+    --task correct_answer \
+    --dataset gsm8k \
+    --predictions check_correct_answer/output/cot_gsm8k_GPT_gpt-4o.json
 
-# Question error type detection
-python check_type_question/evaluation.py \
-    --labels check_type_question/data/math.json \
+# Question error-type classification
+python evaluate.py \
+    --task type_question \
+    --dataset math \
     --predictions check_type_question/output/cot_math_GPT_gpt-4o.json
+
+# Answer error-type classification; also save machine-readable metrics
+python evaluate.py \
+    --task type_answer \
+    --dataset gsm8k \
+    --predictions check_type_answer/output/cot_gsm8k_GPT_gpt-4o.json \
+    --n-bootstrap 5000 \
+    --output-json results/type_answer_gpt4o.json
 ```
 
-### Enhanced Evaluation
+Use `--labels PATH` instead of `--dataset` for a custom label file. The older task-specific `evaluation.py` commands and `evaluation_enhanced.py` remain as compatibility wrappers, but they call this same implementation.
 
-`evaluation_enhanced.py` is a unified evaluation script that provides additional analyses beyond basic metrics:
-
-- **Majority-class and random baselines** for context
-- **Bootstrap 95% confidence intervals** for statistical significance
-- **Per-class sample counts** alongside all metrics
-- **Confusion matrix** and full classification report
-- **Deterministic** handling of unparseable predictions
+Run the protocol tests with:
 
 ```bash
-# Answer error detection with enhanced metrics
-python evaluation_enhanced.py \
-    --task correct_answer \
-    --dataset math \
-    --predictions check_correct_answer/output/cot_math_GPT_gpt-4o.json
-
-# Question error type detection with enhanced metrics
-python evaluation_enhanced.py \
-    --task type_question \
-    --dataset gsm8k \
-    --predictions check_type_question/output/cot_Qwen2.5-72B-Instruct_gsm8k.json
-
-# Customize bootstrap iterations
-python evaluation_enhanced.py \
-    --task type_answer \
-    --dataset math \
-    --predictions check_type_answer/output/cot_math_GPT_deepseek-reasoner.json \
-    --n_bootstrap 5000
-```
-
-Supported `--task` values: `correct_question`, `correct_answer`, `type_question`, `type_answer`.
-
-Example output:
-```
-=== Per-Class Sample Counts ===
-  Incorrect: 610
-  Correct: 1390
-  Total: 2000
-
-=== CORRECT_ANSWER | Dataset: math ===
-  Accuracy:  0.7725  (95% CI: [0.7530, 0.7915])
-  F1-Score:  0.8297  (95% CI: [0.8121, 0.8463])
-  Precision: 0.8142
-  Recall:    0.8458
-
---- Confusion Matrix ---
-[[285 325]
- [130 1260]]
-
-=== Baselines ===
-  majority_class_baseline: accuracy: 0.6950, f1: 0.8200
-  random_baseline: accuracy: 0.5125, f1: 0.5432
+python -m unittest discover -s tests -v
 ```
 
 ### Contamination Analysis
