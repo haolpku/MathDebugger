@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MathDebugger: a type-aware benchmark for detecting errors in synthetic mathematical questions and answers.">
+  <meta name="theme-color" content="#17134b">
+  <title>MathDebugger — Type-Aware Error Detection for Synthetic Math Data</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero" id="top">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="orb orb-one" aria-hidden="true"></div>
+    <div class="orb orb-two" aria-hidden="true"></div>
+    <nav class="nav shell" aria-label="Primary navigation">
+      <a class="brand" href="#top"><span class="brand-mark">∑</span> MathDebugger</a>
+      <div class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#results">Results</a>
+        <a href="#paper">Paper</a>
+      </div>
+      <a class="nav-github" href="https://github.com/haolpku/MathDebugger" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+
+    <div class="hero-content shell">
+      <div class="eyebrows" aria-label="Project topics">
+        <span>◇ Mathematical Data</span>
+        <span>⌁ Error Detection</span>
+        <span>▦ Benchmark & Diagnostics</span>
+      </div>
+      <p class="hero-kicker">Can a model verify the math it learns from?</p>
+      <h1>Math<span>Debugger</span></h1>
+      <p class="hero-subtitle">A Benchmark for <strong>Type-Aware Error Detection</strong><br>in Synthetic Math Data</p>
+      <p class="hero-copy">A diagnostic benchmark that tests whether language models can detect and classify errors in both mathematical questions and their answers—not merely solve them.</p>
+
+      <div class="authors">
+        <strong>Hao Liang<sup>*</sup> · Meiyi Qiang<sup>*</sup> · Yuying Li<sup>*</sup> · Zefeng He · Xiaochen Ma · Ruichuan An<br>Yongzhen Guo · Zhengzhou Zhu · Bin Cui · Wentao Zhang<sup>†</sup></strong>
+        <span>Peking University · Tsinghua University · Nanjing University · HKUST · Ant Group</span>
+        <small><sup>*</sup> Equal contribution · <sup>†</sup> Corresponding author</small>
+      </div>
+
+      <div class="hero-actions">
+        <a class="button button-light" href="https://github.com/haolpku/MathDebugger" target="_blank" rel="noreferrer">◉ Code & Data</a>
+        <a class="button button-light" href="https://arxiv.org/abs/2502.19058" target="_blank" rel="noreferrer">▤ Paper</a>
+        <a class="button button-ghost" href="#benchmark">Explore benchmark</a>
+        <a class="button button-ghost" href="#bibtex">“ BibTeX</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats-wrap shell" aria-label="Benchmark statistics">
+      <article class="stat-card"><strong>4,000</strong><span>Questions</span><small>2k correct · 2k erroneous</small></article>
+      <article class="stat-card"><strong>2,000</strong><span>Answers</span><small>610 annotated errors</small></article>
+      <article class="stat-card stat-accent"><strong>7</strong><span>Error types</span><small>4 question · 3 answer</small></article>
+      <article class="stat-card"><strong>17</strong><span>Evaluators</span><small>14 LLMs · 3 PRMs</small></article>
+    </section>
+
+    <section class="section shell" id="overview">
+      <div class="section-heading"><span>01</span><h2>Overview</h2></div>
+      <div class="overview-grid">
+        <div>
+          <p class="lead">Synthetic math data can scale model training, but a plausible-looking sample may still contain a broken premise, a missing condition, or a subtle reasoning error.</p>
+          <p>MathDebugger turns this data-quality problem into four controlled evaluation tasks, spanning both <strong>detection</strong> and <strong>fine-grained diagnosis</strong>.</p>
+          <ul class="feature-list">
+            <li><b>Question verification.</b> Decide whether a mathematical problem is internally valid.</li>
+            <li><b>Question diagnosis.</b> Identify contradictions, missing conditions, unrealistic premises, or expression errors.</li>
+            <li><b>Answer verification.</b> Check the entire solution trace rather than only the final answer.</li>
+            <li><b>Answer diagnosis.</b> Distinguish logic, computation, and expression errors.</li>
+          </ul>
+        </div>
+        <figure class="figure-card overview-figure">
+          <img src="fig/cover/cover_page.jpg" alt="Overview of the MathDebugger question and answer evaluation pipeline">
+          <figcaption>Question-side and answer-side verification, paired with type-aware diagnosis.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="benchmark">
+      <div class="shell">
+        <div class="section-heading"><span>02</span><h2>Four Tasks, One Diagnostic View</h2></div>
+        <p class="section-intro">The benchmark separates “is it wrong?” from “what went wrong?” so model capability can be measured at two levels of granularity.</p>
+        <div class="task-grid">
+          <article class="task-card"><div class="task-icon q">Q✓</div><span>Binary classification</span><h3>Question Error Detection</h3><p>Verify whether the problem statement admits a coherent, mathematically valid solution.</p></article>
+          <article class="task-card"><div class="task-icon q">Q≠</div><span>4-way classification</span><h3>Question Error Type</h3><p>Classify the earliest invalidating issue across four question-side error types.</p></article>
+          <article class="task-card"><div class="task-icon a">A✓</div><span>Binary classification</span><h3>Answer Error Detection</h3><p>Check a complete reasoning trace and determine whether the proposed answer is correct.</p></article>
+          <article class="task-card"><div class="task-icon a">A≠</div><span>3-way classification</span><h3>Answer Error Type</h3><p>Locate whether the failure is logical, computational, or in mathematical expression.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="data">
+      <div class="section-heading"><span>03</span><h2>Dataset at a Glance</h2></div>
+      <p class="section-intro">Two difficulty tiers preserve the character of their seed domains: <b>SIMPLE</b> items are GSM8K-seeded and <b>CHALLENGING</b> items are MATH-seeded.</p>
+      <div class="distribution-grid">
+        <figure class="figure-card"><img src="fig/question_dataset/question_dataset.jpg" alt="Distribution of the MathDebugger question dataset"><figcaption>Question dataset: balanced correctness and four balanced error classes.</figcaption></figure>
+        <figure class="figure-card"><img src="fig/answer_dataset/answer_dataset.jpg" alt="Distribution of the MathDebugger answer dataset"><figcaption>Answer dataset: naturally imbalanced answer errors across three classes.</figcaption></figure>
+      </div>
+      <div class="quality-strip">
+        <div><strong>30 + 10</strong><span>STEM annotators + reviewers</span></div>
+        <div><strong>Dual review</strong><span>Independent labels and expert adjudication</span></div>
+        <div><strong>0.69–0.91</strong><span>Per-type Fleiss’ κ agreement</span></div>
+        <div><strong>Earliest error</strong><span>A consistent single-label policy</span></div>
+      </div>
+    </section>
+
+    <section class="section explorer-section">
+      <div class="shell">
+        <div class="section-heading light"><span>04</span><h2>Explore the Benchmark</h2></div>
+        <p class="section-intro light-copy">Switch between a question-side failure and an answer-side reasoning trace.</p>
+        <div class="explorer">
+          <div class="tabs" role="tablist" aria-label="Benchmark samples">
+            <button class="tab active" data-panel="question-sample" role="tab" aria-selected="true">Question error</button>
+            <button class="tab" data-panel="answer-sample" role="tab" aria-selected="false">Answer trace</button>
+            <button class="tab" data-panel="format-sample" role="tab" aria-selected="false">Data format</button>
+          </div>
+          <div class="sample-panel active" id="question-sample" role="tabpanel">
+            <div class="sample-meta"><span class="badge simple">SIMPLE</span><span class="badge error">Unrealistic</span></div>
+            <h3>Jennifer purchased 40 cans of milk…</h3>
+            <p>Jennifer bought 7.5 additional cans for every 5 cans Mark bought. If Mark purchased 50 cans, how many cans did Jennifer bring home?</p>
+            <div class="diagnosis"><b>Why it fails</b><span>The item treats fractional cans as ordinary countable objects. The arithmetic is executable, but the premise violates the discrete nature of the quantity.</span></div>
+          </div>
+          <div class="sample-panel" id="answer-sample" role="tabpanel" hidden>
+            <div class="sample-meta"><span class="badge challenging">CHALLENGING</span><span class="badge error">Logic error</span></div>
+            <h3>A locally plausible solution misses a global constraint.</h3>
+            <p>The reasoning validates intermediate steps independently, yet the selected branch contradicts another condition in the original problem. A correct verifier must reason over the full constraint network.</p>
+            <div class="diagnosis"><b>What the label captures</b><span>The earliest invalid inference—not every downstream arithmetic consequence—is annotated as the canonical error.</span></div>
+          </div>
+          <div class="sample-panel code-panel" id="format-sample" role="tabpanel" hidden>
+<pre><code>{
+  "question": "[mathematical problem]",
+  "answer": "[reasoning trace]",
+  "extent": "obvious error | not obvious error | no error",
+  "type": "logic error | expression error | computing error | null"
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="taxonomy">
+      <div class="section-heading"><span>05</span><h2>Error Taxonomy</h2></div>
+      <div class="taxonomy-layout">
+        <div class="taxonomy-column question-taxonomy">
+          <div class="taxonomy-title"><span>Question-side</span><strong>4 types</strong></div>
+          <article><b>Contradictions</b><p>Conditions cannot hold simultaneously.</p></article>
+          <article><b>Lack of conditions</b><p>Required information is absent.</p></article>
+          <article><b>Unrealistic</b><p>The premise violates real-world constraints.</p></article>
+          <article><b>Expression error</b><p>Language or notation makes the task invalid.</p></article>
+        </div>
+        <div class="taxonomy-column answer-taxonomy">
+          <div class="taxonomy-title"><span>Answer-side</span><strong>3 types</strong></div>
+          <article><b>Logic error</b><p>An invalid inference or mathematical method.</p></article>
+          <article><b>Computing error</b><p>A numerical or symbolic calculation failure.</p></article>
+          <article><b>Expression error</b><p>An unclear or malformed mathematical expression.</p></article>
+          <div class="taxonomy-note">Each annotation includes a written justification and is independently reviewed.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section results-section" id="results">
+      <div class="shell">
+        <div class="section-heading light"><span>06</span><h2>Experimental Results</h2></div>
+        <p class="section-intro light-copy">Even frontier systems remain far from saturation, especially on fine-grained error-type classification. Values below are accuracy on the SIMPLE split.</p>
+        <div class="results-card">
+          <div class="tabs result-tabs" role="tablist" aria-label="Experimental result tasks">
+            <button class="result-tab active" data-result="q-detect">Q-Detect</button>
+            <button class="result-tab" data-result="q-type">Q-Type</button>
+            <button class="result-tab" data-result="a-detect">A-Detect</button>
+            <button class="result-tab" data-result="a-type">A-Type</button>
+          </div>
+          <div class="chart" id="result-chart" aria-live="polite"></div>
+          <div class="chart-legend"><span><i class="closed"></i> Closed-source</span><span><i class="open"></i> Open-source</span><small>x-axis: Accuracy (%)</small></div>
+        </div>
+        <div class="finding-grid">
+          <article><strong>55%</strong><p>Best answer-type Macro-F1 remains near 55, revealing substantial headroom in fine-grained diagnosis.</p></article>
+          <article><strong>↑ size</strong><p>Qwen2.5 question-type Macro-F1 rises monotonically from 1.5B to 72B.</p></article>
+          <article><strong>≠ solve</strong><p>Math-tuned and long-reasoning models do not consistently outperform general-purpose siblings on verification.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="correction">
+      <div class="section-heading"><span>07</span><h2>From Diagnosis to Correction</h2></div>
+      <div class="correction-grid">
+        <div>
+          <p class="lead">Error labels are useful supervision, not merely diagnostic metadata.</p>
+          <p>Providing the ground-truth error type consistently improves correction accuracy for both DeepSeek-R1 and GPT-4o. The largest gains occur on structurally ambiguous errors such as missing or contradictory conditions.</p>
+          <div class="takeaway"><span>✦</span><p><b>Takeaway.</b> Knowing what kind of failure to look for helps a model revise the data more reliably.</p></div>
+        </div>
+        <div class="gain-card">
+          <div class="gain-title"><span>Largest correction gains</span><small>percentage points</small></div>
+          <div class="gain-row"><span>Missing conditions · GPT-4o</span><b>+4.7</b></div>
+          <div class="gain-row"><span>Missing conditions · DeepSeek-R1</span><b>+3.5</b></div>
+          <div class="gain-row"><span>Contradictions · GPT-4o</span><b>+2.1</b></div>
+          <div class="gain-row"><span>Computing errors · both</span><b>+1.8</b></div>
+          <small>Largest gains confirmed by paired bootstrap, p &lt; 0.01.</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="section access-section" id="access">
+      <div class="shell">
+        <div class="section-heading"><span>08</span><h2>Access the Benchmark</h2></div>
+        <div class="access-grid">
+          <a href="https://github.com/haolpku/MathDebugger" target="_blank" rel="noreferrer"><span class="access-icon">◉</span><h3>GitHub</h3><p>Datasets, evaluation scripts, statistical analyses, and inference code.</p><b>View repository →</b></a>
+          <a href="https://github.com/haolpku/MathDebugger/tree/main/check_correct_question/data" target="_blank" rel="noreferrer"><span class="access-icon">▦</span><h3>Question data</h3><p>Correctness and four-way error-type annotations across two difficulty tiers.</p><b>Browse data →</b></a>
+          <a href="https://github.com/haolpku/MathDebugger/tree/main/check_correct_answer/data" target="_blank" rel="noreferrer"><span class="access-icon">⌁</span><h3>Answer data</h3><p>Full reasoning traces with correctness and three-way error labels.</p><b>Browse data →</b></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section paper-section shell" id="paper">
+      <div class="section-heading"><span>09</span><h2>Paper & Citation</h2></div>
+      <div class="paper-grid">
+        <div class="paper-card">
+          <span class="paper-label">arXiv preprint</span>
+          <h3>MathDebugger: A Benchmark for Type-Aware Error Detection in Synthetic Math Data</h3>
+          <p>Hao Liang, Meiyi Qiang, Yuying Li, Zefeng He, Xiaochen Ma, Ruichuan An, Yongzhen Guo, Zhengzhou Zhu, Bin Cui, and Wentao Zhang.</p>
+          <a class="button button-dark" href="https://arxiv.org/abs/2502.19058" target="_blank" rel="noreferrer">Read the paper ↗</a>
+        </div>
+        <div class="bibtex-card" id="bibtex">
+          <div><span>“ BibTeX</span><button id="copy-bibtex" type="button">Copy</button></div>
+<pre><code id="bibtex-code">@article{liang2025mathdebugger,
+  title   = {MathDebugger: A Benchmark for Type-Aware
+             Error Detection in Synthetic Math Data},
+  author  = {Liang, Hao and Qiang, Meiyi and Li, Yuying
+             and He, Zefeng and Ma, Xiaochen and An, Ruichuan
+             and Guo, Yongzhen and Zhu, Zhengzhou and Cui, Bin
+             and Zhang, Wentao},
+  journal = {arXiv preprint arXiv:2502.19058},
+  year    = {2025}
+}</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell"><div><b>MathDebugger</b><span>Type-aware verification for synthetic math data</span></div><a href="https://github.com/haolpku/MathDebugger" target="_blank" rel="noreferrer">GitHub ↗</a><p>© 2026 MathDebugger authors.</p></div>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
